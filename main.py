@@ -38,6 +38,7 @@ class Deck:
         return self.all_cards.pop(-1)
 
 
+
 class Dealer:
 
     def __init__(self):
@@ -45,6 +46,7 @@ class Dealer:
 
     def receive_one_card(self,newcard):
         self.dealer_hand.append(newcard)
+
 
 
 class Player:
@@ -57,21 +59,18 @@ class Player:
     def receive_one_card(self,newcard):
         self.player_hand.append(newcard)
 
-thedeck = Deck()
-thedeck.shuffle()
+
 dealer = Dealer()
 player = Player("Jonas")
 playersum = 0
 dealersum = 0
-playerbust = False
-dealerbust = False
 bet_amount = ""
 
 
 
 
-def hit_or_stand():
-    global playersum, dealersum, playerbust, dealer_bust
+def hit_or_stand(deck):
+    global playersum, dealersum
     choice = ""
     while choice not in ["stand","hit"]:
         choice = input("\nYour value Would you like to HIT or STAND? \n")
@@ -79,10 +78,15 @@ def hit_or_stand():
     while choice == "hit":
         playersum = 0
         dealersum = 0
-        player.receive_one_card(thedeck.deal_one())
+        player.receive_one_card(deck.deal_one())
         for card in player.player_hand:
             print(f"{card} {card.value}")
             playersum = playersum + card.value
+        if playersum > 21:
+            for card in player.player_hand:
+                if card.value == 11:
+                    playersum = playersum - 10
+                else: pass
         print(f"{Fore.blue}Your current sum is {playersum}{Style.reset}\n")
         print("\nThe dealer has:")
         for card in dealer.dealer_hand:
@@ -90,9 +94,9 @@ def hit_or_stand():
             dealersum = dealersum + card.value
         print(f"{Fore.blue}Dealer's current sum is {dealersum}{Style.reset}")
         if playersum > 21:
-            print("You have BUSTED!")
+            print(f"You have {Fore.red}BUSTED!{Style.reset}")
             return
-        choice = input("\nYour value Would you like to HIT or STAND? \n")
+        choice = input("\nWould you like to HIT or STAND? \n")
 
 
 
@@ -101,7 +105,7 @@ def hit_or_stand():
         print("The dealer has:\n")
         while dealersum < 17:
             dealersum = 0
-            dealer.receive_one_card(thedeck.deal_one())
+            dealer.receive_one_card(deck.deal_one())
             for card in dealer.dealer_hand:
                 dealersum = dealersum + card.value
 
@@ -113,24 +117,32 @@ def hit_or_stand():
 
 
         if dealersum > 21:
-            player.balance = player.balance + 2*(bet_amount)
-            print(f"{Fore.green}The dealer has BUSTED! You have won.{Style.reset}")
-            return
+            for card in dealer.dealer_hand:
+                if card.value == 11:
+                    dealersum = dealersum - 10
+                elif dealersum > 21:
+                    player.balance = player.balance + 2*(bet_amount)
+                    print(f"{Fore.green}The dealer has BUSTED! You have won.{Style.reset}")
+                return
         elif dealersum > playersum:
             print(f"{Fore.red}Dealer has won!{Style.reset}")
         elif dealersum < playersum:
             player.balance = player.balance + 2*(bet_amount)
             print(f"{Fore.green}You have won!{Style.reset}")
         elif dealersum == playersum:
-            player.balance = player.balance + 2*(bet_amount)
+            player.balance = player.balance + bet_amount
             print("PUSH!")
 
 def place_bet():
     global bet_amount
-    while bet_amount not in range(0,player.balance+1):
+    bet_amount = 0
+    print(f"Your current chip balance: {Fore.green}{player.balance}{Style.reset} Chips")
+    while bet_amount not in range(1,player.balance+1):
         bet_amount = input("Please place your bet: ")
         try:
             bet_amount = int(bet_amount)
+            if bet_amount > player.balance:
+                print(f"Sorry, you do not have enough chips, your current balance is: {Fore.green}{player.balance}{Style.reset} Chips.")
         except: pass
     player.balance = player.balance - bet_amount
 
@@ -141,8 +153,13 @@ def place_bet():
 
 
 def logic():
+    thedeck = Deck()
+    thedeck.shuffle()
+    player.player_hand = []
+    dealer.dealer_hand = []
+    dealersum = 0
+    playersum = 0
     place_bet()
-    global playersum, dealersum
     player.receive_one_card(thedeck.deal_one())
     player.receive_one_card(thedeck.deal_one())
     print("\nYou currently have:")
@@ -156,8 +173,20 @@ def logic():
         dealersum = dealersum + card.value
         print(f"The dealer has:\n{card} {card.value}")
     print(f"{Fore.blue}Dealer's current sum is {dealersum}{Style.reset}")
-    hit_or_stand()
-    print(player.balance)
+    hit_or_stand(thedeck)
+    print(f"Your current chip balance is: {Fore.green}{player.balance}{Style.reset}")
+    if player.balance == 0:
+        print(f"{Fore.red}You have ran out of money!{Style.reset}")
+        return
+    choice = ""
+    while choice not in ["Y","N"]:
+        choice = input("Would you like to continue with another game? Y or N: ")
+        choice = choice.upper()
+    if choice == "Y":
+        logic()
+    if choice == "N":
+        return
+
 
 
 logic()
